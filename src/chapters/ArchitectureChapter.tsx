@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useCallback, useMemo, useState } from 'react'
 import {
   ReactFlow,
   Background,
@@ -10,23 +10,32 @@ import {
   Handle,
   Position,
   NodeProps,
+  useNodesState,
 } from '@xyflow/react'
-import { Layers, ArrowRightLeft, FileCode2, Info } from 'lucide-react'
+import {
+  Layers,
+  ArrowRightLeft,
+  FileCode2,
+  Info,
+  RotateCcw,
+  Maximize2,
+  Minimize2,
+} from 'lucide-react'
 import { ARCH_EDGES, ARCH_NODES } from '../data/architectureData'
 import { ArchEdgeDetail, ArchNodeDetail } from '../types/learning'
 import { CodeViewer } from '../components/CodeViewer'
 
-const LAYER_STYLES: Record<ArchNodeDetail['layer'], { border: string; badge: string; glow: string }> = {
-  client: { border: 'border-slate-500', badge: 'bg-slate-700 text-slate-200', glow: '' },
-  frontend: { border: 'border-sky-500', badge: 'bg-sky-500/20 text-sky-300', glow: 'shadow-sky-500/10' },
-  api: { border: 'border-blue-500', badge: 'bg-blue-500/20 text-blue-300', glow: 'shadow-blue-500/10' },
-  service: { border: 'border-indigo-500', badge: 'bg-indigo-500/20 text-indigo-300', glow: 'shadow-indigo-500/10' },
-  orchestration: { border: 'border-cyan-400', badge: 'bg-cyan-500/20 text-cyan-300', glow: 'shadow-cyan-500/20' },
-  agent: { border: 'border-emerald-500', badge: 'bg-emerald-500/20 text-emerald-300', glow: 'shadow-emerald-500/15' },
-  tool: { border: 'border-amber-500', badge: 'bg-amber-500/20 text-amber-300', glow: 'shadow-amber-500/10' },
-  data: { border: 'border-purple-500', badge: 'bg-purple-500/20 text-purple-300', glow: 'shadow-purple-500/10' },
-  llm: { border: 'border-pink-500', badge: 'bg-pink-500/20 text-pink-300', glow: 'shadow-pink-500/15' },
-  observability: { border: 'border-teal-500', badge: 'bg-teal-500/20 text-teal-300', glow: '' },
+const LAYER_STYLES: Record<ArchNodeDetail['layer'], { border: string; badge: string }> = {
+  client: { border: 'border-slate-500', badge: 'bg-slate-700 text-slate-200' },
+  frontend: { border: 'border-sky-500', badge: 'bg-sky-500/20 text-sky-300' },
+  api: { border: 'border-blue-500', badge: 'bg-blue-500/20 text-blue-300' },
+  service: { border: 'border-indigo-500', badge: 'bg-indigo-500/20 text-indigo-300' },
+  orchestration: { border: 'border-cyan-400', badge: 'bg-cyan-500/20 text-cyan-300' },
+  agent: { border: 'border-emerald-500', badge: 'bg-emerald-500/20 text-emerald-300' },
+  tool: { border: 'border-amber-500', badge: 'bg-amber-500/20 text-amber-300' },
+  data: { border: 'border-purple-500', badge: 'bg-purple-500/20 text-purple-300' },
+  llm: { border: 'border-pink-500', badge: 'bg-pink-500/20 text-pink-300' },
+  observability: { border: 'border-teal-500', badge: 'bg-teal-500/20 text-teal-300' },
 }
 
 const ArchCustomNode: React.FC<NodeProps> = ({ data, selected }) => {
@@ -34,11 +43,35 @@ const ArchCustomNode: React.FC<NodeProps> = ({ data, selected }) => {
   const style = LAYER_STYLES[detail.layer]
   return (
     <div
-      className={`px-3.5 py-2.5 rounded-xl bg-[#0b1324] border-2 transition-all min-w-[185px] max-w-[215px] shadow-lg ${
-        selected ? 'border-cyan-300 ring-2 ring-cyan-400/40 scale-[1.03]' : style.border
+      className={`px-4 py-3 rounded-xl bg-[#0b1324] border-2 transition-shadow min-w-[205px] max-w-[235px] shadow-lg cursor-grab active:cursor-grabbing ${
+        selected ? 'border-cyan-300 ring-2 ring-cyan-400/40' : style.border
       }`}
     >
-      <Handle type="target" position={Position.Left} className="!bg-cyan-400 !w-2.5 !h-2.5" />
+      <Handle
+        id="target-left"
+        type="target"
+        position={Position.Left}
+        className="!bg-cyan-400 !w-2.5 !h-2.5"
+      />
+      <Handle
+        id="target-top"
+        type="target"
+        position={Position.Top}
+        className="!bg-cyan-400 !w-2.5 !h-2.5"
+      />
+      <Handle
+        id="target-bottom"
+        type="target"
+        position={Position.Bottom}
+        className="!bg-cyan-400 !w-2.5 !h-2.5"
+      />
+      <Handle
+        id="target-right"
+        type="target"
+        position={Position.Right}
+        className="!bg-cyan-400 !w-2.5 !h-2.5"
+      />
+
       <div className="flex items-center justify-between gap-1.5 mb-1">
         <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${style.badge}`}>
           {detail.layer}
@@ -46,12 +79,45 @@ const ArchCustomNode: React.FC<NodeProps> = ({ data, selected }) => {
       </div>
       <div className="text-xs font-bold text-white leading-tight">{detail.label}</div>
       <div className="text-[10px] font-mono text-slate-400 mt-0.5 truncate">{detail.subtitle}</div>
-      <Handle type="source" position={Position.Right} className="!bg-cyan-400 !w-2.5 !h-2.5" />
+
+      <Handle
+        id="source-right"
+        type="source"
+        position={Position.Right}
+        className="!bg-cyan-400 !w-2.5 !h-2.5"
+      />
+      <Handle
+        id="source-top"
+        type="source"
+        position={Position.Top}
+        className="!bg-cyan-400 !w-2.5 !h-2.5"
+      />
+      <Handle
+        id="source-bottom"
+        type="source"
+        position={Position.Bottom}
+        className="!bg-cyan-400 !w-2.5 !h-2.5"
+      />
+      <Handle
+        id="source-left"
+        type="source"
+        position={Position.Left}
+        className="!bg-cyan-400 !w-2.5 !h-2.5"
+      />
     </div>
   )
 }
 
 const nodeTypes = { archNode: ArchCustomNode }
+
+const buildInitialNodes = (selectedNodeId: string | null): Node[] =>
+  ARCH_NODES.map((n) => ({
+    id: n.id,
+    type: 'archNode',
+    position: { ...n.position },
+    data: { detail: n },
+    selected: n.id === selectedNodeId,
+  }))
 
 interface ArchitectureChapterProps {
   onOpenFile: (path: string, highlightLines?: [number, number]) => void
@@ -60,6 +126,22 @@ interface ArchitectureChapterProps {
 export const ArchitectureChapter: React.FC<ArchitectureChapterProps> = ({ onOpenFile }) => {
   const [selectedNodeId, setSelectedNodeId] = useState<string>('supervisor')
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null)
+  const [expandedCanvas, setExpandedCanvas] = useState(false)
+
+  const [rfNodes, setRfNodes, onNodesChange] = useNodesState(buildInitialNodes('supervisor'))
+
+  const handleResetLayout = useCallback(() => {
+    setRfNodes(buildInitialNodes(selectedEdgeId ? null : selectedNodeId))
+  }, [setRfNodes, selectedEdgeId, selectedNodeId])
+
+  const renderedNodes = useMemo(
+    () =>
+      rfNodes.map((n) => ({
+        ...n,
+        selected: !selectedEdgeId && n.id === selectedNodeId,
+      })),
+    [rfNodes, selectedEdgeId, selectedNodeId]
+  )
 
   const selectedNode = useMemo(
     () => ARCH_NODES.find((n) => n.id === selectedNodeId) || null,
@@ -70,69 +152,106 @@ export const ArchitectureChapter: React.FC<ArchitectureChapterProps> = ({ onOpen
     [selectedEdgeId]
   )
 
-  const nodes: Node[] = useMemo(
-    () =>
-      ARCH_NODES.map((n) => ({
-        id: n.id,
-        type: 'archNode',
-        position: n.position,
-        data: { detail: n },
-        selected: !selectedEdgeId && n.id === selectedNodeId,
-      })),
-    [selectedNodeId, selectedEdgeId]
-  )
-
   const edges: Edge[] = useMemo(
     () =>
       ARCH_EDGES.map((e) => {
-        const isActive = e.id === selectedEdgeId
+        const isEdgeSelected = e.id === selectedEdgeId
+        const isConnectedToSelectedNode =
+          !selectedEdgeId && (e.source === selectedNodeId || e.target === selectedNodeId)
+        const isHighlighted = isEdgeSelected || isConnectedToSelectedNode
+
         return {
           id: e.id,
           source: e.source,
           target: e.target,
+          sourceHandle: e.sourceHandle,
+          targetHandle: e.targetHandle,
+          type: 'smoothstep',
+          pathOptions: { borderRadius: 18, offset: 28 },
           label: e.label,
-          animated: isActive || e.source === 'supervisor' || e.target === 'supervisor',
+          animated: isHighlighted,
+          zIndex: isHighlighted ? 20 : 1,
           style: {
-            stroke: isActive ? '#22d3ee' : '#475569',
-            strokeWidth: isActive ? 2.8 : 1.6,
+            stroke: isEdgeSelected
+              ? '#22d3ee'
+              : isConnectedToSelectedNode
+              ? '#38bdf8'
+              : '#475569',
+            strokeWidth: isEdgeSelected ? 3 : isConnectedToSelectedNode ? 2.2 : 1.5,
           },
           labelStyle: {
-            fill: isActive ? '#67e8f9' : '#94a3b8',
-            fontSize: 10,
-            fontWeight: 600,
+            fill: isHighlighted ? '#67e8f9' : '#94a3b8',
+            fontSize: 10.5,
+            fontWeight: isHighlighted ? 700 : 500,
           },
           labelBgStyle: {
-            fill: '#070d1a',
-            fillOpacity: 0.9,
+            fill: '#060b16',
+            fillOpacity: 0.92,
           },
+          labelBgPadding: [6, 3] as [number, number],
+          labelBgBorderRadius: 4,
           markerEnd: {
             type: MarkerType.ArrowClosed,
-            color: isActive ? '#22d3ee' : '#64748b',
+            color: isHighlighted ? '#22d3ee' : '#64748b',
           },
         }
       }),
-    [selectedEdgeId]
+    [selectedEdgeId, selectedNodeId]
   )
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-cyan-500/25 bg-cyan-950/15 px-4 py-3 text-xs text-cyan-200 flex items-center gap-2">
-        <Info className="w-4 h-4 text-cyan-400 shrink-0" />
-        <span>
-          <strong>Interactive Explorer:</strong> Drag, pan, and zoom the diagram below. Click any{' '}
-          <strong>component box</strong> to inspect its exact Python file, inputs/outputs, and source code,
-          or click any <strong>arrow</strong> to see what triggers the call and what payload travels across it.
-        </span>
+      <div className="rounded-xl border border-cyan-500/25 bg-cyan-950/15 px-4 py-3 text-xs text-cyan-200 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Info className="w-4 h-4 text-cyan-400 shrink-0" />
+          <span>
+            <strong>Interactive Explorer:</strong> <strong>Drag any block</strong> to rearrange it, pan/zoom the
+            canvas, or click any <strong>node</strong> / <strong>arrow</strong> to inspect its source code.
+            Selecting a node highlights all its incoming & outgoing arrows.
+          </span>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={handleResetLayout}
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5 text-cyan-400" />
+            Reset Layout
+          </button>
+          <button
+            onClick={() => setExpandedCanvas((v) => !v)}
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs cursor-pointer"
+          >
+            {expandedCanvas ? (
+              <>
+                <Minimize2 className="w-3.5 h-3.5 text-cyan-400" />
+                Compact View
+              </>
+            ) : (
+              <>
+                <Maximize2 className="w-3.5 h-3.5 text-cyan-400" />
+                Expand View
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
-      <div className="h-[540px] rounded-2xl border border-slate-800 bg-[#060b16] overflow-hidden shadow-2xl">
+      <div
+        className={`${
+          expandedCanvas ? 'h-[760px]' : 'h-[600px]'
+        } rounded-2xl border border-slate-800 bg-[#060b16] overflow-hidden shadow-2xl transition-all duration-300`}
+      >
         <ReactFlow
-          nodes={nodes}
+          nodes={renderedNodes}
           edges={edges}
           nodeTypes={nodeTypes}
+          nodesDraggable={true}
+          onNodesChange={onNodesChange}
           fitView
-          minZoom={0.35}
-          maxZoom={1.6}
+          fitViewOptions={{ padding: 0.14 }}
+          minZoom={0.2}
+          maxZoom={1.8}
           onNodeClick={(_, node) => {
             setSelectedEdgeId(null)
             setSelectedNodeId(node.id)
@@ -141,7 +260,7 @@ export const ArchitectureChapter: React.FC<ArchitectureChapterProps> = ({ onOpen
             setSelectedEdgeId(edge.id)
           }}
         >
-          <Background color="#1e293b" gap={20} size={1} />
+          <Background color="#1e293b" gap={24} size={1} />
           <Controls />
           <MiniMap nodeColor="#22d3ee" maskColor="rgba(6, 11, 22, 0.8)" />
         </ReactFlow>
@@ -230,7 +349,7 @@ export const ArchitectureChapter: React.FC<ArchitectureChapterProps> = ({ onOpen
             <div className="rounded-xl bg-[#070d1a] border border-slate-800 p-4 space-y-2">
               <div>
                 <div className="font-semibold text-emerald-400 uppercase tracking-wider mb-1">
-                  Incoming Connections
+                  Incoming Connections ({selectedNode.incoming.length})
                 </div>
                 <ul className="text-slate-300 space-y-0.5">
                   {selectedNode.incoming.map((inc) => (
@@ -240,7 +359,7 @@ export const ArchitectureChapter: React.FC<ArchitectureChapterProps> = ({ onOpen
               </div>
               <div>
                 <div className="font-semibold text-amber-400 uppercase tracking-wider mb-1">
-                  Outgoing Connections
+                  Outgoing Connections ({selectedNode.outgoing.length})
                 </div>
                 <ul className="text-slate-300 space-y-0.5">
                   {selectedNode.outgoing.map((out) => (
