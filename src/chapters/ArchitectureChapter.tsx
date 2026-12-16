@@ -20,10 +20,18 @@ import {
   RotateCcw,
   Maximize2,
   Minimize2,
+  Download,
+  Image as ImageIcon,
+  FileCode,
 } from 'lucide-react'
 import { ARCH_EDGES, ARCH_NODES } from '../data/architectureData'
 import { ArchEdgeDetail, ArchNodeDetail } from '../types/learning'
 import { CodeViewer } from '../components/CodeViewer'
+import {
+  downloadArchitecturePng,
+  downloadArchitectureSvg,
+  downloadStandaloneInteractiveHtml,
+} from '../utils/exportArchitectureMap'
 
 const LAYER_STYLES: Record<ArchNodeDetail['layer'], { border: string; badge: string }> = {
   client: { border: 'border-slate-500', badge: 'bg-slate-700 text-slate-200' },
@@ -210,7 +218,31 @@ export const ArchitectureChapter: React.FC<ArchitectureChapterProps> = ({ onOpen
             Selecting a node highlights all its incoming & outgoing arrows.
           </span>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            onClick={() => downloadArchitecturePng(renderedNodes, ARCH_EDGES, 'dark')}
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-200 text-xs font-semibold cursor-pointer"
+            title="Download high-resolution PNG image ready for PowerPoint"
+          >
+            <ImageIcon className="w-3.5 h-3.5 text-cyan-300" />
+            PNG (PPT)
+          </button>
+          <button
+            onClick={() => downloadArchitectureSvg(renderedNodes, ARCH_EDGES, 'light')}
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-200 text-xs font-semibold cursor-pointer"
+            title="Download light-background scalable SVG vector for PowerPoint"
+          >
+            <Download className="w-3.5 h-3.5 text-emerald-300" />
+            SVG (PPT Vector)
+          </button>
+          <button
+            onClick={() => downloadStandaloneInteractiveHtml(renderedNodes, ARCH_EDGES)}
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/40 text-indigo-200 text-xs font-semibold cursor-pointer"
+            title="Download standalone interactive HTML map without code panels"
+          >
+            <FileCode className="w-3.5 h-3.5 text-indigo-300" />
+            Interactive HTML
+          </button>
           <button
             onClick={handleResetLayout}
             className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs cursor-pointer"
